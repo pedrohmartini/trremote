@@ -1,0 +1,30 @@
+[package]
+name = "trremote"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-2.0-or-later"
+description = "Controle remoto para o Transmission (GTK 4 + libadwaita)"
+
+[dependencies]
+adw = { version = "0.9.2", package = "libadwaita", features = ["v1_5"] }
+async-channel = "2.5.0"
+base64 = "0.23.1"
+dotenvy = "0.15.7"
+gtk = { version = "0.11.5", package = "gtk4", features = ["v4_14"] }
+ksni = "0.3.8"
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros"] }
+
+[profile.release]
+lto = true
+strip = true
+
+[[bin]]
+name = "trr"
+path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3.27.0"

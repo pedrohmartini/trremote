@@ -1,0 +1,5 @@
+/* A barra do Adwaita tem largura mínima grande; dentro da célula precisa caber o número ao lado. */
+progressbar.cell-progress > trough,
+progressbar.cell-progress > trough > progress {
+  min-width: 20px;
+}

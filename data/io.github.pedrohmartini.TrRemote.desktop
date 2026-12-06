@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=TrRemote
+GenericName=Cliente BitTorrent remoto
+Comment=Controle um servidor Transmission
+Exec=trr %U
+Icon=io.github.pedrohmartini.TrRemote
+Terminal=false
+Categories=Network;FileTransfer;P2P;GTK;
+MimeType=application/x-bittorrent;x-scheme-handler/magnet;
+StartupNotify=true
+Keywords=torrent;bittorrent;transmission;magnet;

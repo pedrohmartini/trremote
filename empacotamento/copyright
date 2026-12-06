@@ -1,0 +1,17 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: trremote
+
+Files: *
+Copyright: 2026 Pedro Martini
+License: GPL-2+
+ Baseado no transmission-remote-gtk
+ (https://github.com/transmission-remote-gtk/transmission-remote-gtk),
+ distribuído sob GPL-2.0-or-later.
+
+License: GPL-2+
+ Este programa é software livre; você pode redistribuí-lo e/ou modificá-lo sob os
+ termos da Licença Pública Geral GNU, conforme publicada pela Free Software
+ Foundation; na versão 2 da Licença, ou (a seu critério) qualquer versão posterior.
+ .
+ Na instalação do Debian/Ubuntu, o texto completo está em
+ /usr/share/common-licenses/GPL-2.
