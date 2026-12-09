@@ -960,8 +960,10 @@ impl MainWindow {
         let cols = self.column_view.columns();
         let columns: Vec<ColumnState> = (0..cols.n_items())
             .filter_map(|i| cols.item(i).and_downcast::<gtk::ColumnViewColumn>())
-            .map(|c| ColumnState {
-                id: c.id().map(|s| s.to_string()).unwrap_or_default(),
+            // A coluna de preenchimento não tem ID e não é salva.
+            .filter_map(|c| c.id().map(|id| (id, c)))
+            .map(|(id, c)| ColumnState {
+                id: id.to_string(),
                 visible: c.is_visible(),
                 width: c.fixed_width(),
             })

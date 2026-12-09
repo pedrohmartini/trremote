@@ -4,6 +4,11 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) com `0.`: **MINOR** para 
 nova, **PATCH** para correção e ajuste de texto/layout. A versão fica no `Cargo.toml`; cada
 release ganha a tag `vX.Y.Z` (veja `empacotamento/bump-versao.sh`).
 
+## [0.1.2] — 2026-12-08
+
+- Corrige o redimensionamento da última coluna da lista de torrents. A coluna "Nome" deixa de se
+  esticar sozinha: a largura dela é a que você ajustar.
+
 ## [0.1.1] — 2026-12-08
 
 - Corrige a falha de conexão ("resposta inválida: invalid type: floating point") com servidores

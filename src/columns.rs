@@ -248,12 +248,60 @@ fn render(def: &ColumnDef, widget: &gtk::Widget, t: &Torrent) {
     }
 }
 
+/// Clique direito numa linha não selecionada passa a selecioná-la
+/// (o menu de contexto em si é aberto pela janela).
+fn select_on_right_click(widget: &impl IsA<gtk::Widget>, item: &gtk::ListItem, selection: &gtk::MultiSelection) {
+    let gesture = gtk::GestureClick::builder().button(3).build();
+    let weak = item.downgrade();
+    let selection = selection.clone();
+    gesture.connect_pressed(move |_, _, _, _| {
+        if let Some(item) = weak.upgrade() {
+            if !item.is_selected() {
+                selection.select_item(item.position(), true);
+            }
+        }
+    });
+    widget.add_controller(gesture);
+}
+
+/// Coluna vazia, sempre no fim, que ocupa a sobra de largura. Sem ela a borda
+/// direita da última coluna fica presa à borda da janela e não dá para arrastá-la.
+fn append_filler(view: &gtk::ColumnView, selection: &gtk::MultiSelection) {
+    let factory = gtk::SignalListItemFactory::new();
+    let selection = selection.clone();
+    factory.connect_setup(move |_, item| {
+        let item = item.downcast_ref::<gtk::ListItem>().unwrap();
+        let widget = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        select_on_right_click(&widget, item, &selection);
+        item.set_child(Some(&widget));
+    });
+    let filler = gtk::ColumnViewColumn::new(None, Some(factory));
+    // Largura mínima: sobra onde pegar a borda mesmo com rolagem horizontal.
+    filler.set_fixed_width(24);
+    filler.set_expand(true);
+    view.append_column(&filler);
+
+    // Se o usuário arrastar uma coluna para depois dela, ela volta para o fim.
+    let weak = view.downgrade();
+    view.columns().connect_items_changed(move |_, _, _, _| {
+        let (weak, filler) = (weak.clone(), filler.clone());
+        glib::idle_add_local_once(move || {
+            let Some(view) = weak.upgrade() else { return };
+            let columns = view.columns();
+            let last = columns.n_items().saturating_sub(1);
+            if columns.item(last).and_downcast::<gtk::ColumnViewColumn>().as_ref() != Some(&filler) {
+                view.insert_column(last, &filler);
+            }
+        });
+    });
+}
+
 /// Cria e adiciona todas as colunas na `ColumnView`.
 pub fn build(
     view: &gtk::ColumnView,
     selection: &gtk::MultiSelection,
 ) -> Vec<(&'static ColumnDef, gtk::ColumnViewColumn)> {
-    COLUMNS
+    let columns = COLUMNS
         .iter()
         .map(|def| {
             let factory = gtk::SignalListItemFactory::new();
@@ -262,19 +310,7 @@ pub fn build(
             factory.connect_setup(move |_, item| {
                 let item = item.downcast_ref::<gtk::ListItem>().unwrap();
                 let widget = make_widget(def);
-                // Clique direito numa linha não selecionada passa a selecioná-la
-                // (o menu de contexto em si é aberto pela janela).
-                let gesture = gtk::GestureClick::builder().button(3).build();
-                let weak = item.downgrade();
-                let sel = sel.clone();
-                gesture.connect_pressed(move |_, _, _, _| {
-                    if let Some(item) = weak.upgrade() {
-                        if !item.is_selected() {
-                            sel.select_item(item.position(), true);
-                        }
-                    }
-                });
-                widget.add_controller(gesture);
+                select_on_right_click(&widget, item, &sel);
                 item.set_child(Some(&widget));
             });
 
@@ -300,7 +336,6 @@ pub fn build(
             col.set_resizable(true);
             col.set_visible(def.visible);
             col.set_fixed_width(def.width);
-            col.set_expand(def.kind == Name);
             let cmp = def.cmp;
             col.set_sorter(Some(&gtk::CustomSorter::new(move |a, b| {
                 let a = a.downcast_ref::<TorrentObject>().unwrap().torrent();
@@ -310,5 +345,7 @@ pub fn build(
             view.append_column(&col);
             (def, col)
         })
-        .collect()
+        .collect();
+    append_filler(view, selection);
+    columns
 }
