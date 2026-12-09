@@ -61,6 +61,22 @@ struct Response {
     arguments: Value,
 }
 
+/// Alguns servidores mandam inteiros como decimais (ex.: `100.0`), o que o serde
+/// recusa em campos inteiros. Campos decimais aceitam inteiros normalmente.
+fn integral_floats_to_int(value: &mut Value) {
+    match value {
+        Value::Number(n) if n.is_f64() => {
+            // Acima de 2^53 o f64 já não representa inteiros com exatidão.
+            if let Some(f) = n.as_f64().filter(|f| f.fract() == 0.0 && f.abs() <= 9_007_199_254_740_992.0) {
+                *value = Value::from(f as i64);
+            }
+        }
+        Value::Array(items) => items.iter_mut().for_each(integral_floats_to_int),
+        Value::Object(map) => map.values_mut().for_each(integral_floats_to_int),
+        _ => {}
+    }
+}
+
 pub struct Client {
     /// Erro guardado (em vez de pânico) se o cliente HTTP não puder ser criado,
     /// por exemplo sem certificados de CA no sistema.
@@ -122,7 +138,9 @@ impl Client {
             if parsed.result != "success" {
                 return Err(Error::Rpc(parsed.result));
             }
-            return Ok(serde_json::from_value(parsed.arguments)?);
+            let mut arguments = parsed.arguments;
+            integral_floats_to_int(&mut arguments);
+            return Ok(serde_json::from_value(arguments)?);
         }
         Err(Error::Status(StatusCode::CONFLICT))
     }
@@ -231,5 +249,25 @@ impl Client {
             QueueMove::Bottom => "queue-move-bottom",
         };
         self.action(method, ids, Value::Null).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_integers_sent_as_floats() {
+        let mut v = json!({
+            "speed-limit-down": 100.0,
+            "torrents": [{ "id": 1.0, "uploadLimit": 100.0, "percentDone": 1.0, "uploadRatio": 0.5 }],
+        });
+        integral_floats_to_int(&mut v);
+        let session: Session = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(session.speed_limit_down, 100);
+        let get: TorrentGet = serde_json::from_value(v).unwrap();
+        assert_eq!(get.torrents[0].upload_limit, 100);
+        assert_eq!(get.torrents[0].percent_done, 1.0);
+        assert_eq!(get.torrents[0].upload_ratio, 0.5);
     }
 }

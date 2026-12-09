@@ -4,6 +4,11 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) com `0.`: **MINOR** para 
 nova, **PATCH** para correção e ajuste de texto/layout. A versão fica no `Cargo.toml`; cada
 release ganha a tag `vX.Y.Z` (veja `empacotamento/bump-versao.sh`).
 
+## [0.1.1] — 2026-12-08
+
+- Corrige a falha de conexão ("resposta inválida: invalid type: floating point") com servidores
+  que mandam números inteiros como decimais (ex.: `100.0`).
+
 ## [0.1.0] — 2026-12-05
 
 Primeira versão do **TrRemote**: implementação nova em Rust (GTK 4 + libadwaita), inspirada no
