@@ -15,6 +15,7 @@ use trremote::rpc::{
     TorrentGet,
 };
 
+use crate::autostart;
 use crate::columns::{self, ColumnDef};
 use crate::details::Details;
 use crate::dialogs;
@@ -103,6 +104,8 @@ pub struct Inner {
     tray: RefCell<Option<Tray>>,
     /// O ícone está de fato visível numa bandeja (só então dá para minimizar para ela).
     tray_visible: Cell<bool>,
+    /// Iniciou sem mostrar a janela; se a bandeja falhar, a janela aparece.
+    hidden_start: Cell<bool>,
 }
 
 #[derive(Clone)]
@@ -407,6 +410,7 @@ impl MainWindow {
             timer: RefCell::default(),
             tray: RefCell::default(),
             tray_visible: Cell::new(false),
+            hidden_start: Cell::new(false),
         }));
 
         // Barra lateral.
@@ -519,6 +523,16 @@ impl MainWindow {
 
     pub fn present(&self) {
         self.window.present();
+    }
+
+    /// Início automático: mantém a janela escondida se a bandeja estiver ligada;
+    /// se o ícone não puder ser criado, mostra a janela para o app não ficar invisível.
+    pub fn start_hidden(&self) {
+        if !settings::get().show_tray {
+            self.present();
+            return;
+        }
+        self.hidden_start.set(true);
     }
 
     // ---- Acesso usado pelos diálogos ----
@@ -953,6 +967,18 @@ impl MainWindow {
         }
         self.rebuild_profiles_menu();
         self.sync_tray();
+        if (s.autostart, s.start_in_tray, s.show_tray) != (before.autostart, before.start_in_tray, before.show_tray) {
+            self.sync_autostart();
+        }
+    }
+
+    /// Grava ou remove o atalho de início automático conforme as preferências.
+    pub fn sync_autostart(&self) {
+        let s = settings::get();
+        let hidden = s.start_in_tray && s.show_tray;
+        if let Err(e) = autostart::apply(s.autostart, hidden) {
+            self.toast(&format!("Não foi possível configurar o início automático: {e}"));
+        }
     }
 
     fn save_ui_state(&self) {
@@ -1082,7 +1108,11 @@ impl MainWindow {
                 Err(e) => {
                     eprintln!("Bandeja do sistema indisponível: {e}");
                     if let Some(inner) = weak2.upgrade() {
-                        MainWindow(inner).toast(&format!("Bandeja do sistema indisponível: {e}"));
+                        let w = MainWindow(inner);
+                        w.toast(&format!("Bandeja do sistema indisponível: {e}"));
+                        if w.hidden_start.replace(false) {
+                            w.present();
+                        }
                     }
                 }
             },

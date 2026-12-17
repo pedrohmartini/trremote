@@ -4,6 +4,13 @@ Versionamento [SemVer](https://semver.org/lang/pt-BR/) com `0.`: **MINOR** para 
 nova, **PATCH** para correção e ajuste de texto/layout. A versão fica no `Cargo.toml`; cada
 release ganha a tag `vX.Y.Z` (veja `empacotamento/bump-versao.sh`).
 
+## [0.2.0] — 2026-12-16
+
+- Nova preferência **Iniciar com o computador** (Preferências › Geral › Início): grava o atalho em
+  `~/.config/autostart/`. Com **Começar na bandeja** (precisa do ícone na bandeja ligado), o app
+  abre sem mostrar a janela; se a bandeja não puder ser criada, a janela aparece.
+- Novo argumento de linha de comando `--background`, usado por esse atalho.
+
 ## [0.1.2] — 2026-12-08
 
 - Corrige o redimensionamento da última coluna da lista de torrents. A coluna "Nome" deixa de se

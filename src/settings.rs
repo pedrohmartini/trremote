@@ -158,6 +158,10 @@ pub struct Settings {
     pub notify_added: bool,
     pub notify_complete: bool,
 
+    // Início com o computador
+    pub autostart: bool,
+    pub start_in_tray: bool,
+
     // Bandeja
     pub show_tray: bool,
     pub minimize_to_tray: bool,
@@ -182,6 +186,8 @@ impl Default for Settings {
             delete_torrent_after_add: false,
             notify_added: true,
             notify_complete: true,
+            autostart: false,
+            start_in_tray: false,
             show_tray: false,
             minimize_to_tray: false,
             show_tracker_filters: true,

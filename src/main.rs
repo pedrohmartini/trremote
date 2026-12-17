@@ -1,3 +1,4 @@
+mod autostart;
 mod columns;
 mod details;
 mod dialogs;
@@ -21,6 +22,11 @@ use gtk::{gio, glib};
 use crate::window::MainWindow;
 
 pub const APP_ID: &str = "io.github.pedrohmartini.TrRemote";
+
+thread_local! {
+    /// Iniciado com `--background` (início automático).
+    static BACKGROUND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
 
 fn main_window(app: &adw::Application) -> MainWindow {
     app.windows()
@@ -67,7 +73,30 @@ fn main() -> glib::ExitCode {
         app.set_accels_for_action("win.refresh", &["F5"]);
     });
 
-    app.connect_activate(|app| main_window(app).present());
+    app.add_main_option(
+        "background",
+        glib::Char::from(0),
+        glib::OptionFlags::NONE,
+        glib::OptionArg::None,
+        "Inicia sem mostrar a janela (usa a bandeja)",
+        None,
+    );
+    app.connect_handle_local_options(|_, opts| {
+        if opts.contains("background") {
+            BACKGROUND.with(|b| b.set(true));
+        }
+        std::ops::ControlFlow::Continue(())
+    });
+
+    app.connect_activate(|app| {
+        let w = main_window(app);
+        // Só o primeiro início pode ser em segundo plano; reabrir o app mostra a janela.
+        if BACKGROUND.with(|b| b.replace(false)) {
+            w.start_hidden();
+        } else {
+            w.present();
+        }
+    });
 
     // Arquivos .torrent e links magnet abertos pelo sistema (ou pela linha de comando).
     app.connect_open(|app, files, _| {

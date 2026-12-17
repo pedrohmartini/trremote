@@ -303,7 +303,22 @@ pub fn show(w: &MainWindow) {
     show_tray.bind_property("active", &minimize, "sensitive").sync_create().build();
     tray_group.add(&show_tray);
     tray_group.add(&minimize);
-    dialog.add(&page("Geral", "preferences-system-symbolic", &[add_group, notify_group, tray_group]));
+    let start_group = adw::PreferencesGroup::builder().title("Início").build();
+    let autostart = switch(&state, "Iniciar com o computador", Some("Abre o TrRemote ao entrar na sessão"), |s| s.autostart, |s, v| s.autostart = v);
+    let in_tray = switch(&state, "Começar na bandeja", Some("Não mostra a janela ao iniciar; precisa do ícone na bandeja ligado"), |s| s.start_in_tray, |s, v| s.start_in_tray = v);
+    let sync_in_tray = {
+        let (autostart, show_tray, in_tray) = (autostart.clone(), show_tray.clone(), in_tray.clone());
+        move || in_tray.set_sensitive(autostart.is_active() && show_tray.is_active())
+    };
+    sync_in_tray();
+    autostart.connect_active_notify({
+        let f = sync_in_tray.clone();
+        move |_| f()
+    });
+    show_tray.connect_active_notify(move |_| sync_in_tray());
+    start_group.add(&autostart);
+    start_group.add(&in_tray);
+    dialog.add(&page("Geral", "preferences-system-symbolic", &[start_group, add_group, notify_group, tray_group]));
 
     let update_group = adw::PreferencesGroup::builder().title("Atualização").build();
     update_group.add(&spin(&state, "Intervalo (segundos)", 1.0, 3600.0, |s| s.update_interval, |s, v| s.update_interval = v));
